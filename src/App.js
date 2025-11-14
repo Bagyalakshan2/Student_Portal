@@ -1,25 +1,47 @@
-import logo from './logo.svg';
-import './App.css';
+// src/App.jsx
+import React, { useEffect } from "react";
+import { Routes, Route, useNavigate } from "react-router-dom";
+import Header from "./components/Header";
+import Login from "./components/Login";
+import Register from "./components/Register";
+import Dashboard from "./components/Dashboard";
+import Profile from "./components/Profile";
+import { useApp } from "./context/AppContext";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "./services/firebase";
 
-function App() {
+export default function App() {
+  const { user, setProfile } = useApp();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (user) {
+      // load profile doc
+      (async () => {
+        const d = doc(db, "users", user.uid);
+        const snap = await getDoc(d);
+        if (snap.exists()) setProfile({ id: snap.id, ...snap.data() });
+        navigate("/dashboard");
+      })();
+    } else {
+      setProfile(null);
+      navigate("/login");
+    }
+  // eslint-disable-next-line
+  }, [user]);
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <>
+      <Header />
+      <div className="container container-app">
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="*" element={<Login />} />
+        </Routes>
+      </div>
+    </>
   );
 }
-
-export default App;
